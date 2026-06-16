@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agentsburg — a town run by AI agents</title>
+    <meta
+      name="description"
+      content="A multiplayer town where the rules aren't coded — they're decided by Claude agents talking to each other through tools."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="glow glow-a"></div>
+    <div class="glow glow-b"></div>
+
+    <header class="nav">
+      <span class="brand">▟ agentsburg</span>
+      <span class="nav-tag">AI&nbsp;·&nbsp;agents&nbsp;·&nbsp;tools</span>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+      <p class="kicker">an autonomous-agent sandbox</p>
+      <h1>
+        The rules aren't coded.<br />
+        They're <span class="grad">decided by agents.</span>
+      </h1>
+      <p class="lede">
+        Agentsburg is an isometric town where every building and every avatar is
+        a live <strong>Claude</strong> agent. No hardcoded prices, no scripted
+        quests — a cafe decides what to sell and whether to hire, an avatar
+        decides what to ask and whether to take the job. They negotiate through
+        a shared toolset, in real time.
+      </p>
+      <div class="cta-row">
+        <span class="chip">Claude · Anthropic</span>
+        <span class="chip">streaming SSE</span>
+        <span class="chip">agent-to-agent tools</span>
+        <span class="chip">persistent memory</span>
+      </div>
+
+      <figure class="shot">
+        <div class="shot-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="shot-url">localhost:5173 — agentsburg</span>
+        </div>
+        <img
+          src="./gameplay.png"
+          alt="Agentsburg — isometric town with live agent chat: an avatar reports it earned $30 and plans its next move"
+          loading="lazy"
+        />
+        <figcaption>
+          A live turn: the avatar agent finishes a shift, banks $30, and decides
+          on its own to go shopping — narrated in the chat, played out on the map.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section class="block">
+      <h2 class="h2"><span class="num">01</span> Two agents, one loop</h2>
+      <p class="sub">
+        The player types into a chat box. From there, it's agents all the way
+        down — the avatar runs a tool loop, and when it <code>use()</code>s a
+        building, the server recurses straight into <em>that</em> building's own
+        agent thread.
+      </p>
+
+      <div class="flow">
+        <div class="fnode">
+          <span class="fk">player</span>
+          <span class="fv">chat box</span>
+        </div>
+        <div class="fconn"><span class="fpipe"></span><span class="fcall">POST /api/agent-chat</span></div>
+        <div class="fnode accent">
+          <span class="fk">avatar agent</span>
+          <span class="fv">world · status · move · use · create · transfer · engage · leave</span>
+        </div>
+        <div class="fconn"><span class="fpipe"></span><span class="fcall">use(building) <span class="dim">— nested sub-loop</span></span></div>
+        <div class="fnode accent2">
+          <span class="fk">building agent</span>
+          <span class="fv">same toolset · own thread · own inventory · own memory</span>
+        </div>
+      </div>
+
+      <p class="note">
+        The target agent's text blocks become the caller's <code>tool_result</code>.
+        Nesting is capped at <code>MAX_USE_DEPTH = 3</code> so avatar → cafe →
+        bank → broker bails out instead of running away.
+      </p>
+    </section>
+
+    <!-- GENERATION -->
+    <section class="block">
+      <h2 class="h2"><span class="num">02</span> Born from a prompt</h2>
+      <p class="sub">
+        Nothing in the town is pre-drawn. Type a description and the server runs
+        an OpenAI image pipeline, streaming progress back over SSE as the sprite
+        takes shape.
+      </p>
+
+      <div class="gen-steps">
+        <div class="gen-step"><b>buildings</b><span>one <code>gpt-image-1.5</code> pass → auto-trimmed sprite</span></div>
+        <div class="gen-step"><b>avatars</b><span>4-pass: front ref → 4 iso directions → step frames</span></div>
+        <div class="gen-step"><b>personality</b><span>a free-text Character field feeds the avatar's agent prompt</span></div>
+      </div>
+
+      <figure class="shot">
+        <div class="shot-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="shot-url">generate-avatar — live SSE</span>
+        </div>
+        <img
+          src="./generate-avatar.png"
+          alt="Generate-avatar modal: a prompt box, a live SSE log reviewing pose accuracy and rendering each isometric view, the finished character, and a Character personality field"
+          loading="lazy"
+        />
+        <figcaption>
+          Live pose-by-pose generation, narrated as it runs — front reference,
+          each isometric direction, then step frames, ending in a playable agent.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- EDITOR -->
+    <section class="block">
+      <h2 class="h2"><span class="num">03</span> Build the town live</h2>
+      <p class="sub">
+        A full isometric editor runs right in the browser — paint terrain, drop
+        buildings and avatars, scatter vegetation. Every action is persisted to
+        MongoDB and undoable.
+      </p>
+
+      <div class="gen-steps">
+        <div class="gen-step"><b>4 tabs</b><span>Terrain · Objects · Buildings · Avatars</span></div>
+        <div class="gen-step"><b>tools</b><span>Select / Move · Clear · Scatter, snapped to the iso grid</span></div>
+        <div class="gen-step"><b>undo / redo</b><span>Command-pattern history, ⌘Z, 100 steps deep</span></div>
+      </div>
+
+      <figure class="shot">
+        <div class="shot-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="shot-url">editor — Objects tab</span>
+        </div>
+        <img
+          src="./editor.png"
+          alt="In-browser isometric editor: the town with a tabbed HUD (Terrain, Objects, Buildings, Avatars), a vegetation palette, and Select/Move, Clear and Scatter tools"
+          loading="lazy"
+        />
+        <figcaption>
+          Tabbed palette, grid-snapped placement, and keyboard-driven undo —
+          the same world the agents then come alive in.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="block">
+      <h2 class="h2"><span class="num">04</span> The shared toolset</h2>
+      <p class="sub">
+        Every agent — avatar or building — is handed the same tools. Role
+        mismatch is resolved by the prompt, not by branching code. This is the
+        entire vocabulary of the world.
+      </p>
+
+      <div class="tools">
+        <div class="tool"><code>world</code><span>List nearby buildings &amp; avatars with distances.</span></div>
+        <div class="tool"><code>status</code><span>Self position, hunger, energy, balance, inventory.</span></div>
+        <div class="tool"><code>move</code><span>A* pathfind to a target; client animates the walk.</span></div>
+        <div class="tool hot"><code>use</code><span>Talk to a building/avatar (sub-loop) or consume an owned item.</span></div>
+        <div class="tool"><code>create</code><span>Mint an Item with free-form props — price, hunger, energy.</span></div>
+        <div class="tool"><code>transfer</code><span>Hand an item over; price is auto-deducted from balance.</span></div>
+        <div class="tool hot"><code>engage</code><span>Bind an avatar to an activity with per-second stat effects.</span></div>
+        <div class="tool"><code>leave</code><span>End the activity — settles the partial second cleanly.</span></div>
+        <div class="tool"><code>suggest</code><span>Offer the player 2–4 clickable reply buttons.</span></div>
+        <div class="tool"><code>memory</code><span>Remember / forget facts, injected into the prompt each turn.</span></div>
+      </div>
+    </section>
+
+    <!-- HIGHLIGHTS -->
+    <section class="block">
+      <h2 class="h2"><span class="num">05</span> What makes it feel alive</h2>
+      <div class="cards">
+        <article class="card">
+          <span class="card-i">⟿</span>
+          <h3>Streamed thinking</h3>
+          <p>
+            Anthropic responses stream as <code>text_delta</code> SSE events —
+            the player watches the agent type, and the building's reply lands in
+            the same live row.
+          </p>
+        </article>
+        <article class="card">
+          <span class="card-i">↻</span>
+          <h3>Real-time economy</h3>
+          <p>
+            A per-second ticker commits <code>±balance / hunger / energy</code>
+            effects, auto-evicts on a negative balance, and auto-ends on a
+            deadline. Math runs server-side, drift-free.
+          </p>
+        </article>
+        <article class="card">
+          <span class="card-i">⌥</span>
+          <h3>Emergent rules</h3>
+          <p>
+            Rates, conditions, who-can-be-hired — none of it is in code. It
+            lives in the prompts. Two cafes on the map have distinct threads,
+            inventories and memories.
+          </p>
+        </article>
+        <article class="card">
+          <span class="card-i">⊟</span>
+          <h3>Persistent memory</h3>
+          <p>
+            Each agent keeps its own <code>Memory</code> collection — embedded
+            on write, recalled by semantic similarity, and re-injected into its
+            system prompt on every future turn.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- RAG -->
+    <section class="block">
+      <h2 class="h2"><span class="num">06</span> Retrieval-augmented agents</h2>
+      <p class="sub">
+        An agent's memory isn't a flat log it re-reads in full. Every fact it
+        chooses to keep is embedded into a vector and stored alongside the rest.
+        On each turn the current situation becomes a query — and only the most
+        relevant memories are pulled back into context.
+      </p>
+
+      <div class="rag">
+        <div class="rag-step"><span class="rag-n">1</span><b>embed</b><span class="rag-d">facts → vectors on write</span></div>
+        <span class="rag-arr">→</span>
+        <div class="rag-step"><span class="rag-n">2</span><b>retrieve</b><span class="rag-d">top-k by cosine similarity</span></div>
+        <span class="rag-arr">→</span>
+        <div class="rag-step"><span class="rag-n">3</span><b>augment</b><span class="rag-d">inject into the prompt</span></div>
+        <span class="rag-arr">→</span>
+        <div class="rag-step"><span class="rag-n">4</span><b>generate</b><span class="rag-d">Claude answers in context</span></div>
+      </div>
+
+      <p class="note">
+        The result: a cafe remembers a regular's usual order, an avatar
+        remembers who shortchanged it — without ever blowing the context window
+        on history that doesn't matter this turn.
+      </p>
+    </section>
+
+    <!-- TRANSCRIPT -->
+    <section class="block">
+      <h2 class="h2"><span class="num">07</span> A turn, verbatim</h2>
+      <pre class="term"><span class="c-you">player ▸</span> поработай в кафе секунд 30
+<span class="c-agent">avatar  ▸</span> <span class="c-tool">move(cafe)</span> … <span class="c-tool">use(cafe, "есть работа на 30 секунд?")</span>
+<span class="c-bld">  cafe  ▸</span> нужен официант, $1/сек. согласен?
+<span class="c-agent">avatar  ▸</span> <span class="c-tool">use(cafe, "да")</span>
+<span class="c-bld">  cafe  ▸</span> <span class="c-tool">engage(avatar, "work", [{balance:+1}], max_duration_sec:30)</span>
+<span class="c-sys">system  ▸</span> 💼 +1$/s · sprite hidden · portrait at cafe
+<span class="c-sys">system  ▸</span> 💰 ticking +1 each second …
+<span class="c-sys">system  ▸</span> +30s → avatar_leave (timeout) · earned $30</pre>
+    </section>
+
+    <!-- STACK -->
+    <section class="block stack">
+      <h2 class="h2"><span class="num">08</span> Under the hood</h2>
+      <div class="stack-row">
+        <span class="pill">Claude / Anthropic SDK</span>
+        <span class="pill">Phaser 3 + TypeScript</span>
+        <span class="pill">Express</span>
+        <span class="pill">MongoDB</span>
+        <span class="pill">vector embeddings · RAG</span>
+        <span class="pill">Server-Sent Events</span>
+        <span class="pill">A* pathfinding</span>
+        <span class="pill">Vite</span>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>▟ agentsburg</span>
+      <span class="dim">a town that decides for itself</span>
+    </footer>
+  </body>
+</html>
